@@ -1,0 +1,135 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCX_BUILDER = ROOT / "skills" / "docx-builder" / "scripts" / "docx_builder.py"
+WECHAT_FILES = ROOT / "plugins" / "weixin-clawbot" / "scripts" / "wechat-files.py"
+AUTOUPDATE = ROOT / "tools" / "agy-plugin-autoupdate" / "agy-plugin-autoupdate.py"
+
+
+class ToolkitTests(unittest.TestCase):
+    def test_docx_builder_create_inspect_and_fill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            md_path = tmp_path / "sample.md"
+            out_docx = tmp_path / "sample.docx"
+            md_path.write_text(
+                "---\ntitle: Sample Report\nauthor: Alex Chen\n---\n\n## Overview\n\nHello **Antigravity**.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n",
+                encoding="utf-8",
+            )
+
+            create_res = subprocess.run(
+                [
+                    sys.executable,
+                    str(DOCX_BUILDER),
+                    "create",
+                    "--output",
+                    str(out_docx),
+                    "--from-markdown",
+                    str(md_path),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(create_res.returncode, 0, create_res.stderr)
+            self.assertTrue(out_docx.exists())
+            self.assertGreater(out_docx.stat().st_size, 5000)
+
+            inspect_res = subprocess.run(
+                [sys.executable, str(DOCX_BUILDER), "inspect", str(out_docx), "--non-empty"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(inspect_res.returncode, 0, inspect_res.stderr)
+            self.assertIn("Overview", inspect_res.stdout)
+
+            # Create a minimal template with an anchor paragraph and fill it
+            tpl_docx = tmp_path / "template.docx"
+            filled_docx = tmp_path / "filled.docx"
+            spec_create = json.dumps({
+                "title": "Worksheet",
+                "cover_table": [["Student name", ""], ["Student ID", ""]],
+                "blocks": [
+                    {"type": "paragraph", "text": "(a) Explain why validation matters."},
+                    {"type": "paragraph", "text": "[10 marks]"},
+                ],
+            })
+            subprocess.run(
+                [sys.executable, str(DOCX_BUILDER), "create", "--output", str(tpl_docx), "--spec", "-"],
+                input=spec_create,
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+
+            spec_fill = json.dumps({
+                "cover_fills": [
+                    {"table": 0, "label": "Student name", "value": "Alex Chen"},
+                    {"table": 0, "label": "Student ID", "value": "S20260001"},
+                ],
+                "insertions": [
+                    {
+                        "anchor_text": "[10 marks]",
+                        "prev_contains": "(a)",
+                        "header": "Answer:",
+                        "markdown": "Validation ensures outputs match requirements.",
+                    }
+                ],
+            })
+            fill_res = subprocess.run(
+                [
+                    sys.executable,
+                    str(DOCX_BUILDER),
+                    "fill-template",
+                    "--template",
+                    str(tpl_docx),
+                    "--output",
+                    str(filled_docx),
+                    "--spec",
+                    "-",
+                ],
+                input=spec_fill,
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(fill_res.returncode, 0, fill_res.stderr)
+            self.assertTrue(filled_docx.exists())
+
+    def test_cli_help_flags(self):
+        for script in (WECHAT_FILES, AUTOUPDATE):
+            res = subprocess.run(
+                [sys.executable, str(script), "--help"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, f"{script} --help failed: {res.stderr}")
+
+    def test_plugin_manifests_valid_json(self):
+        for name in ("plugin.json", "mcp_config.json", "package.json"):
+            path = ROOT / "plugins" / "weixin-clawbot" / name
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIsInstance(data, dict)
+
+    def test_no_machine_specific_paths_or_ids(self):
+        forbidden = ("/Users/" + "zouzhongyuan", "SWE2409" + "076")
+        for path in ROOT.rglob("*"):
+            if not path.is_file() or ".git" in path.parts:
+                continue
+            try:
+                content = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            for needle in forbidden:
+                self.assertNotIn(needle, content, f"Forbidden string found in {path}")
+
+
+if __name__ == "__main__":
+    unittest.main()

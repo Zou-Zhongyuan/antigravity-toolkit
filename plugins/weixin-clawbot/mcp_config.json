@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "weixin-clawbot": {
+      "command": "agy-node",
+      "args": [
+        "${PLUGIN_ROOT}/node_modules/weixin-mcp/dist/cli.js"
+      ]
+    }
+  }
+}

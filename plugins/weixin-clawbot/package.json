@@ -1,0 +1,9 @@
+{
+  "name": "agy-plugin-weixin-clawbot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Antigravity plugin wrapping official WeChat ClawBot MCP server (weixin-mcp).",
+  "dependencies": {
+    "weixin-mcp": "^1.7.8"
+  }
+}

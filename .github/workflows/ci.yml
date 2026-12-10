@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-toolkit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: pip install python-docx
+
+      - name: Syntax check Python and Shell scripts
+        run: |
+          python3 -m py_compile \
+            skills/docx-builder/scripts/docx_builder.py \
+            plugins/weixin-clawbot/scripts/wechat-files.py \
+            tools/agy-plugin-autoupdate/agy-plugin-autoupdate.py
+          bash -n install.sh plugins/weixin-clawbot/scripts/weixin.sh
+
+      - name: Run toolkit unit tests
+        run: python3 -m unittest discover -s tests -v

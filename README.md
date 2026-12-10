@@ -1,0 +1,67 @@
+<div align="center">
+  <h1>antigravity-toolkit</h1>
+  <p><strong>一套自研的 Antigravity 技能、插件与 macOS 自动化工具合集</strong></p>
+  <p><em>Original Antigravity skills, plugins, and macOS automation tools: publication-grade Word CLI, WeChat ClawBot read-only integration, plugin auto-updater, and visual progress skill.</em></p>
+
+  <p>
+    <img src="https://github.com/Zou-Zhongyuan/antigravity-toolkit/actions/workflows/ci.yml/badge.svg" alt="CI Status" />
+    <img src="https://img.shields.io/badge/Python-3.11%2B-3776ab" alt="Python 3.11+" />
+    <img src="https://img.shields.io/badge/license-MIT-slate" alt="MIT License" />
+  </p>
+</div>
+
+---
+
+## 收录组件一览
+
+| 组件 | 类型 | 代码规模 | 核心用途 |
+| --- | --- | --- | --- |
+| [`skills/docx-builder`](skills/docx-builder) | Skill + Python CLI | `1,343` 行 Python | 从 Markdown / JSON 直接生成排版规范的 `.docx`，支持按锚点回填已有模板并保留原版式与 OOXML 校验 |
+| [`plugins/weixin-clawbot`](plugins/weixin-clawbot) | Plugin (MCP + Skill + Rule) | `219` 行只读检索 + `weixin-mcp` 封装 | 基于腾讯官方 iLink Bot API 实现个人微信 1v1 通信，并集成 Mac 微信本地文件零封号只读检索 |
+| [`tools/agy-plugin-autoupdate`](tools/agy-plugin-autoupdate) | macOS `launchd` 工具 | `559` 行 Python | 监听 `Antigravity.app` 更新并定期巡检，带文件锁与 SHA-256 校验安全更新核心插件与驱动 |
+| [`skills/visual-progress`](skills/visual-progress) | Skill | 纯规则提示词 | 用简体中文流程图与阶段状态更新可视化展示多步骤任务进度 |
+
+> 💡 **配套文档预览主仓**：[Zou-Zhongyuan/antigravity-doc-preview](https://github.com/Zou-Zhongyuan/antigravity-doc-preview) — 与 `docx-builder` 形成“Word 生成 + 侧边栏交互预览”完整闭环（[在线演示](https://zou-zhongyuan.github.io/antigravity-doc-preview/)）。
+
+---
+
+## 快速安装
+
+```bash
+git clone https://github.com/Zou-Zhongyuan/antigravity-toolkit.git
+cd antigravity-toolkit
+
+# 安装全部组件
+sh ./install.sh --all
+
+# 或按需安装单个组件
+sh ./install.sh docx-builder
+sh ./install.sh weixin-clawbot
+```
+
+---
+
+## 依赖与隐私/合规说明
+
+- **`docx-builder`** 需要 Python 依赖 `python-docx`：
+  ```bash
+  pip install python-docx
+  ```
+- **`weixin-clawbot`** 严格基于官方 ClawBot 通道与本地文件系统只读遍历，**不读取、不解密、不触碰微信 `.db` 数据库或进程内存**；安装后需在插件目录运行 `npm ci --omit=dev` 并使用手机端微信官方「插件 → 微信 ClawBot」扫码登录。
+
+---
+
+## 本地测试
+
+```bash
+pip install python-docx
+python3 -m unittest discover -s tests -v
+```
+
+测试套件会验证 `docx_builder.py` 的 `create` / `inspect` / `fill-template` 全流程、`wechat-files.py` 与 `agy-plugin-autoupdate.py` CLI 入口、`weixin-clawbot` 清单 JSON 合法性，以及仓库敏感字符串扫描。
+
+---
+
+## License
+
+[MIT License](LICENSE) © 2026 Zhongyuan Zou

@@ -1,0 +1,12 @@
+{
+  "name": "weixin-clawbot",
+  "displayName": "微信 ClawBot",
+  "version": "1.1.0",
+  "description": "官方零封号微信 ClawBot 接入插件：支持个人微信 1v1 收发消息/图片/文件，集成 Mac 微信本地已下载文件零封号只读检索与按需窗口只读总结。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "查看我 Mac 微信最近 7 天收到的文件并按时间整理",
+    "拉取微信 ClawBot 最新消息并处理我转发的文件",
+    "帮我只读总结当前 Mac 微信打开的小组聊天窗口内容"
+  ]
+}
