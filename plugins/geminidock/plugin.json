@@ -1,0 +1,11 @@
+{
+  "name": "geminidock",
+  "displayName": "GeminiDock",
+  "version": "1.2.0",
+  "description": "将本机 /Applications/Gemini.app（任务模式）封装为纯后台、零弹窗的 MCP 子代理（dispatch / followup / status），并内置自动分流规则，无需点名即可在 ~/Documents 项目中自动分担编码、单测、文档与调研工作。",
+  "suggestedPrompts": [
+    "查看当前 GeminiDock 后台任务与会话池状态",
+    "把这个独立文档整理任务通过 GeminiDock 派给本机 Gemini App 在后台执行",
+    "检查 GeminiDock 环境与已连接目录状态"
+  ]
+}

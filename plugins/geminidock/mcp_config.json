@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "gemini-app": {
+      "command": "/usr/bin/python3",
+      "args": ["${HOME}/.local/share/geminidock/mcp_server.py"],
+      "env": {
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:${HOME}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+        "GEMINI_APP_DEFAULT_MODEL": "Neon"
+      }
+    }
+  }
+}

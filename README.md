@@ -18,6 +18,7 @@
 | --- | --- | --- | --- |
 | [`skills/docx-builder`](skills/docx-builder) | Skill + Python CLI | `1,343` 行 Python | 从 Markdown / JSON 直接生成排版规范的 `.docx`，支持按锚点回填已有模板并保留原版式与 OOXML 校验 |
 | [`plugins/weixin-clawbot`](plugins/weixin-clawbot) | Plugin (MCP + Skill + Rule) | `219` 行只读检索 + `weixin-mcp` 封装 | 基于腾讯官方 iLink Bot API 实现个人微信 1v1 通信，并集成 Mac 微信本地文件零封号只读检索 |
+| [`plugins/geminidock`](plugins/geminidock) | Plugin (MCP + Skill + Rule) | 规则包 + MCP 配置模板 | 把本机 Gemini.app 任务模式封装为后台子代理，内置 Orchestrator 自动分流、双槽并行与分层模型路由（基于上游 geminidock） |
 | [`tools/agy-plugin-autoupdate`](tools/agy-plugin-autoupdate) | macOS `launchd` 工具 | `559` 行 Python | 监听 `Antigravity.app` 更新并定期巡检，带文件锁与 SHA-256 校验安全更新核心插件与驱动 |
 | [`skills/visual-progress`](skills/visual-progress) | Skill | 纯规则提示词 | 用简体中文流程图与阶段状态更新可视化展示多步骤任务进度 |
 
