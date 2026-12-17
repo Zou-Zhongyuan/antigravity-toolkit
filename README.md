@@ -16,7 +16,7 @@
 
 | 组件 | 类型 | 代码规模 | 核心用途 |
 | --- | --- | --- | --- |
-| [`skills/docx-builder`](skills/docx-builder) | Skill + Python CLI | `1,343` 行 Python | 从 Markdown / JSON 直接生成排版规范的 `.docx`，支持按锚点回填已有模板并保留原版式与 OOXML 校验 |
+| [`skills/docx-builder`](skills/docx-builder) | Skill + Python CLI | Python + python-docx | 从 Markdown / JSON 直接生成排版规范的 `.docx`，支持按锚点回填已有模板并保留原版式与 OOXML 校验 |
 | [`plugins/weixin-clawbot`](plugins/weixin-clawbot) | Plugin (MCP + Skill + Rule) | `219` 行只读检索 + `weixin-mcp` 封装 | 基于腾讯官方 iLink Bot API 实现个人微信 1v1 通信，并集成 Mac 微信本地文件零封号只读检索 |
 | [`plugins/geminidock`](plugins/geminidock) | Plugin (MCP + Skill + Rule) | 规则包 + MCP 配置模板 | 把本机 Gemini.app 任务模式封装为后台子代理，内置 Orchestrator 自动分流、双槽并行与分层模型路由（基于上游 geminidock） |
 | [`tools/agy-plugin-autoupdate`](tools/agy-plugin-autoupdate) | macOS `launchd` 工具 | `559` 行 Python | 监听 `Antigravity.app` 更新并定期巡检，带文件锁与 SHA-256 校验安全更新核心插件与驱动 |
@@ -58,6 +58,8 @@ sh ./install.sh weixin-clawbot
 pip install python-docx
 python3 -m unittest discover -s tests -v
 ```
+
+`create` 和 `fill-template` 先在输出目录内生成临时文件，默认通过校验后再原子替换目标文件。写入或校验失败会保留原文件。即使指定 `--overwrite-template`，失败也会保留原模板。
 
 测试套件会验证 `docx_builder.py` 的 `create` / `inspect` / `fill-template` 全流程、`wechat-files.py` 与 `agy-plugin-autoupdate.py` CLI 入口、`weixin-clawbot` 清单 JSON 合法性，以及仓库敏感字符串扫描。
 

@@ -15,6 +15,7 @@ import argparse
 import os
 import re
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
@@ -803,7 +804,7 @@ class BlockRenderer:
 # ---------------------------------------------------------------------------
 
 
-def verify_docx(output_path: str, strict_placeholders: bool = True) -> None:
+def verify_docx(output_path: str, strict_placeholders: bool = True) -> str:
     """Validate OOXML zip integrity, XML parsing, and document statistics."""
     if not os.path.isfile(output_path):
         raise RuntimeError(f"Output file does not exist: {output_path}")
@@ -834,10 +835,27 @@ def verify_docx(output_path: str, strict_placeholders: bool = True) -> None:
 
     words = len(full_text.split())
     size_bytes = os.path.getsize(output_path)
-    print(
-        f"OK: {output_path} ({size_bytes} bytes, {para_count} paragraphs, "
-        f"{table_count} tables, {words} words, OOXML verified)"
+    return (
+        f"{size_bytes} bytes, {para_count} paragraphs, "
+        f"{table_count} tables, {words} words, OOXML verified"
     )
+
+
+def save_document(doc, output: str, *, verify: bool, strict_placeholders: bool) -> None:
+    """Publish only a complete document. Keep the previous file on any failure."""
+    target = os.path.abspath(output)
+    parent = os.path.dirname(target)
+    os.makedirs(parent, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".docx-builder-", dir=parent) as scratch:
+        staged = os.path.join(scratch, "document.docx")
+        doc.save(staged)
+        if verify:
+            summary = verify_docx(staged, strict_placeholders=strict_placeholders)
+        if os.path.isfile(target):
+            os.chmod(staged, os.stat(target).st_mode & 0o777)
+        os.replace(staged, target)
+    if verify:
+        print(f"OK: {output} ({summary})")
 
 
 # ---------------------------------------------------------------------------
@@ -1062,13 +1080,7 @@ def cmd_create(args: argparse.Namespace) -> int:
 
     renderer.render_blocks(blocks)
 
-    out_dir = os.path.dirname(os.path.abspath(args.output))
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-    doc.save(args.output)
-
-    if not args.no_verify:
-        verify_docx(args.output, strict_placeholders=True)
+    save_document(doc, args.output, verify=not args.no_verify, strict_placeholders=True)
     return 0
 
 
@@ -1239,7 +1251,8 @@ def cmd_fill_template(args: argparse.Namespace) -> int:
 
     tpl_abs = os.path.abspath(args.template)
     out_abs = os.path.abspath(args.output)
-    if tpl_abs == out_abs and not args.overwrite_template:
+    same_file = tpl_abs == out_abs or (os.path.exists(out_abs) and os.path.samefile(tpl_abs, out_abs))
+    if same_file and not args.overwrite_template:
         print(
             f"ERROR: Refusing to overwrite template file {args.template!r} without --overwrite-template.",
             file=sys.stderr,
@@ -1277,17 +1290,12 @@ def cmd_fill_template(args: argparse.Namespace) -> int:
         if ins.get("end_spacer", True):
             renderer.render_spacer(space_after=6.0)
 
-    out_dir = os.path.dirname(out_abs)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-    doc.save(args.output)
-
     if not args.no_verify:
         spec_text = _collect_spec_strings(spec)
         for token in PLACEHOLDER_TOKENS:
             if token in spec_text:
                 raise RuntimeError(f"Unresolved placeholder token {token!r} found in spec content.")
-        verify_docx(args.output, strict_placeholders=False)
+    save_document(doc, args.output, verify=not args.no_verify, strict_placeholders=False)
     return 0
 
 
