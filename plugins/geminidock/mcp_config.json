@@ -5,7 +5,10 @@
       "args": ["${HOME}/.local/share/geminidock/mcp_server.py"],
       "env": {
         "PATH": "/opt/homebrew/bin:/usr/local/bin:${HOME}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
-        "GEMINI_APP_DEFAULT_MODEL": "Neon"
+        "GEMINI_APP_DEFAULT_MODEL": "strongest",
+        "GEMINI_APP_RUN_MAX_IDLE_PER_MOUNT": "15",
+        "GEMINI_APP_RUN_STATE_DIR": "${HOME}/.local/state/geminidock",
+        "GEMINI_APP_RUN_PARENT_ROOTS": "${HOME}/Documents"
       }
     }
   }

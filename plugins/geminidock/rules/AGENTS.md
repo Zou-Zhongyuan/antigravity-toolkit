@@ -1,13 +1,15 @@
-# GeminiDock 自动分流与省额度规则（激进提速模式）
+# GeminiDock 自动分流规则（v1.4.0）
 
-本插件启用期间，Antigravity 主代理默认扮演**规划者与验收把关者**，在满足条件的任务中**无需等待用户开口点名 Gemini / GeminiDock**，主动通过 `geminidock_gemini-app` MCP（`dispatch` / `followup` / `status`）将实际执行工作卸载到本机后台 `/Applications/Gemini.app`（已挂载 `~/Documents`）。
+本插件启用时生效，用户明确指定方式时从其要求。本规则将可离线执行的项目工作卸载到闲置的本机 `/Applications/Gemini.app` 额度，节省主代理额度，**无需等待用户点名**，命中判据即可主动派发。
 
-- **优先自动派发与双槽并行**：只要当前工作区或目标项目位于 `~/Documents/` 下（严禁触碰 你自己的证件、票据或云盘归档等隐私目录），凡涉及代码编写/修改、功能实现、重构、补单元测试、写文档/README/注释、仓内代码走读、日志分析、作业草稿或批量文件整理，**优先拆成边界清晰的子任务派给 `geminidock_gemini-app` 执行**。可拆分且无文件写入冲突的独立任务（如中英双语文档、代码实现 + 单元测试），应**拆成 2 个 `background: true` 子任务同时占满 2 个复用槽位并行**；切勿重复派发已返回 `running` 的同一 `task_id`。
-- **Orchestrator / Plan Mode 强约束**：当使用 `Orchestrator`（处于 Plan Mode）且当前工作区在 `~/Documents/` 内时，规划模型只做最小必要只读调研，**不得把大段写代码、改代码、写文档或整理工作直接规划为本机 `write_file` / `edit_file` 亲自完成**——必须在 `exit_plan_mode` 的计划中明确指令执行模型调用 `geminidock_gemini-app` 的 `dispatch` 派给后台 `Gemini.app` 执行，并由执行模型轻量验收交付。
-- **快速轮询与轻量验收闭环**：每次 `dispatch` 须写明目标项目绝对路径、允许修改范围、验收命令与 `result.md` 末行 `DONE`。当返回 `running` 或使用 `background: true` 异步派发时，用 `schedule` 以 **15–20 秒**短间隔轮询 `status(task_id=...)`（严禁设 45–60 秒长盲等）。收回 `result.md` 后只做**轻量验收**（读 `result.md` + `git status --short` + 跑一次单测/构建/链接检查），**严禁再花数分钟逐个重读全仓源码重复核验**；发现缺漏再用 `followup(conv_id=...)` 补修。
-- **分层模型策略与思考强度分工**：MCP 通过 `GEMINI_APP_DEFAULT_MODEL=Neon` 默认锁定 **`Neon`**，用于代码实现、修改、重构、Bug 修复与单元测试；纯文档撰写、README/注释整理、目录梳理、日志摘要等非复杂推理任务，应显式传 `model: "Hydrogen"` 显著提速（约快 2 倍）。鉴于 `Gemini.app` 任务模式不支持单独开启 `High` 思考强度，真正需要 `Neon High` 深度推理的高难架构设计、复杂跨模块排障与总规划继续由 Antigravity 主力把关。
-- **留在 Antigravity 主力执行的边界**：
-  1. 纯文字问答、1–2 步快速查询或几秒内即可完成的极小单行改动（避免派发开销大于收益）；
-  2. 需要宿主机外网、钥匙串或 Antigravity 专属工具的操作（如 `npm install`、`pip install`、`git push`、`gh`、`ssh`、外网 `curl`、以及 `browser` / `doc-preview` / `weixin-clawbot` / `canva` / `cua-driver` 等插件调用）；
-  3. 当 `GeminiDock` 返回权限/槽位错误、超时或经一次 `followup` 仍无法攻克的复杂跨模块疑难排障，无缝回退主力完成，绝不卡住用户。
-- **零套娃与可逆性**：本规则仅挂在 `geminidock` 插件内（不写入 `~/.gemini/config/skills/`），关闭 `geminidock` 插件即自动停用自动分流。
+- **自动派发判据（任一命中即派发）**：① 预计新增/重写 **≥2 个文件**；② 独立模块实现、重构或修 Bug；③ 成组测试/脚本；④ 文档、README、报告撰写或批量整理；⑤ 边界清晰的仓内调研/日志分析。
+- **Plan Mode / Orchestrator 约束**：计划中须把达标步骤直接写为 `call_mcp_tool("geminidock_gemini-app", "dispatch", ...)`，不得默认规划本机批量 `write_file`/`edit_file` 或多路原生 `swarm`/`invoke_subagent`。
+- **与原生子代理边界**：除非用户显式调用 `/swarm`，或依赖宿主机工具、外网、凭据或实时交互，否则优先 `geminidock_gemini-app`，避免消耗主代理额度。
+- **MCP 极简签名（免预读 schema）**：
+  - `dispatch`: `{"dir":"<abs>","brief_text":"...","model":"strongest","background":true,"timeout_min":15}`
+  - `status`: `{"task_id":"..."}` / `followup`: `{"conv_id":"...","dir":"<abs>","text":"...","model":"strongest","background":true}`
+  - 仅在参数报错时读 `~/.gemini/antigravity/mcp/geminidock_gemini-app/*.json`。任务书须含绝对路径、允许修改范围、验收命令，以及写入 `result.md` 且末行 `DONE`。
+- **模型、轮询与验收**：所有任务（代码、调试、测试、作业、文档、README、报告、调研与摘要）一律使用 `"strongest"`（自动枚举当前客户端全部可用模型并切换至最新、最强旗舰档，未来 Google 更新更高阶模型时自动跟进切换；严禁选用 `Hydrogen`/`氦`/`Flash`/`Lite`/`Mini`/`Nano` 等小参数模型，传入也会被底层自动升级为 `strongest`）。默认 `background:true`，用 `schedule` 每 **20–30s**（短任务 15–20s）查 `status`，`done`/`error` 即停，勿重派 `running`。独立无冲突任务最高可并行 **15 槽**（对应 `gemini-app-run` 设计满载理论上限，单挂载目录空闲复用池上限同步设为 `15`；注意同一项目/同文件不可并发写入）。回收后读 `result.md`、看 diff 并跑针对性检查，不重扫全仓；缺漏先 1 次 `followup`，仍失败再本机接手。
+- **并行槽位维护（已授权）**：准备并行派发 `N` 路任务（`1 <= N <= 15`）或遇 `exit 13`「无空闲已挂载会话」/ 槽位因 `failed`、`needs_attention` 被排除导致健康槽位不足时，先执行 `gemini-app-run pool-status` 检查健康槽位；若健康槽位 `< N`（常规保底至少 2 槽，高并发按需补齐至 `N` 槽，理论上限 15 槽），直接执行 `gemini-app-run prepare-pool --dir ~/Documents --count <缺口数>` 补足，验证 `pool-free` 后再继续并行派发。
+- **文件访问与自动暂存**：`~/Documents/**` 原生后台直读直写。挂载外安全目录默认由**自动暂存桥**复制至 `~/Documents/.geminidock-staging/` 执行并回写变更与 `result.md`（≤200 MB、≤2000 文件；跳过软链及 `.git`/`node_modules`/`__pycache__`/`.venv`/`.gemini-task`）。
+- **留在主代理**：纯问答、1–2 行小改、实时交互；外网/凭据/发布/宿主工具（`gh`/`cua-driver`/`browser`/`doc-preview`）。**严禁**传入整个 `~/Documents/` 根、`.ssh`/`.gnupg`/`.aws`/系统目录或个人隐私/证件归档目录。

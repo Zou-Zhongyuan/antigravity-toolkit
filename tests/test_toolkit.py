@@ -117,6 +117,14 @@ class ToolkitTests(unittest.TestCase):
             path = ROOT / "plugins" / "weixin-clawbot" / name
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)
+        for name in ("plugin.json", "mcp_config.json"):
+            path = ROOT / "plugins" / "geminidock" / name
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIsInstance(data, dict)
+        gd_mcp = json.loads((ROOT / "plugins" / "geminidock" / "mcp_config.json").read_text(encoding="utf-8"))
+        gd_env = gd_mcp["mcpServers"]["gemini-app"]["env"]
+        self.assertEqual(gd_env["GEMINI_APP_DEFAULT_MODEL"], "strongest")
+        self.assertEqual(gd_env["GEMINI_APP_RUN_MAX_IDLE_PER_MOUNT"], "15")
 
     def test_no_machine_specific_paths_or_ids(self):
         forbidden = ("/Users/" + "zouzhongyuan", "SWE2409" + "076")
