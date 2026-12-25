@@ -10,6 +10,17 @@
   </p>
 </div>
 
+<p align="center">
+  <a href="https://zou-zhongyuan.github.io/watch/antigravity-toolkit/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./docs/film/poster.jpg">
+      <img src="./docs/film/preview.webp" alt="Antigravity Toolkit · 从 Markdown 到通过校验的 Word 文件。 点击观看有声版。" width="800">
+    </picture>
+  </a>
+  <br>
+  <a href="https://zou-zhongyuan.github.io/watch/antigravity-toolkit/"><strong>▶ 播放 Antigravity Toolkit 宣传片 · 00:24</strong></a> &nbsp;·&nbsp; <a href="https://raw.githubusercontent.com/Zou-Zhongyuan/antigravity-toolkit/main/docs/film/antigravity-toolkit.mp4">高清 MP4</a>
+</p>
+
 ---
 
 ## 收录组件一览
