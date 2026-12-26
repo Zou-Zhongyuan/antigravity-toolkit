@@ -26,6 +26,7 @@ jobs:
           python3 -m py_compile \
             skills/docx-builder/scripts/docx_builder.py \
             plugins/weixin-clawbot/scripts/wechat-files.py \
+            plugins/geminidock/scripts/guard_no_poll.py \
             tools/agy-plugin-autoupdate/agy-plugin-autoupdate.py
           bash -n install.sh
           bash -n plugins/weixin-clawbot/scripts/weixin.sh

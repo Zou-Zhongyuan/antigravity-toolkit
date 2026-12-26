@@ -1,22 +1,18 @@
 # GeminiDock for Antigravity
 
-把本机闲置的 `/Applications/Gemini.app`（任务模式）封装为 Antigravity 的后台 MCP 子代理（`dispatch` / `followup` / `status`），并附带一套自动分流与提速规则，让主代理无需点名就能把编码、单测、文档、调研任务卸载给 Gemini 客户端额度。
+把本机闲置的 `/Applications/Gemini.app`（任务模式）封装为 Antigravity 的极速、并行、零轮询 MCP 子代理（`dispatch` / `dispatch_batch` / `followup` / `status`），内置反转型自动分流规则与防轮询 `PreToolUse` Hook，让主代理保持轻薄调度、由 Gemini 客户端主力执行并显著节省 Antigravity 额度。
 
-本插件是 Antigravity 侧的封装与规则包；底层 MCP 服务与 Accessibility 辅助程序建议使用配套增强 Fork **[Zou-Zhongyuan/geminidock](https://github.com/Zou-Zhongyuan/geminidock)**（Fork 自 MIT 上游 [hejingzhouai/geminidock](https://github.com/hejingzhouai/geminidock)）。
+本插件是 Antigravity 侧的封装、Hook 与规则包；底层 MCP 服务、`batch_runner.py` 与 Swift Accessibility 辅助程序建议使用配套增强 Fork **[Zou-Zhongyuan/geminidock](https://github.com/Zou-Zhongyuan/geminidock)**（Fork 自 MIT 上游 [hejingzhouai/geminidock](https://github.com/hejingzhouai/geminidock)）。
 
 ## 内容
 
 | 文件 | 说明 |
 | --- | --- |
-| `plugin.json` | 插件清单（v1.4.0） |
-| `mcp_config.json` | MCP 配置模板，默认 `GEMINI_APP_DEFAULT_MODEL=strongest`、`GEMINI_APP_RUN_MAX_IDLE_PER_MOUNT=15` |
-| `rules/AGENTS.md` | 自动分流规则：Orchestrator/Plan Mode 主动委派、最高 **15 槽**并行上限、20–30 秒短轮询、轻量验收、全量 **`strongest` 动态最强模型策略**（禁小参数模型） |
-| `skills/gemini-app/SKILL.md` | `gemini-app` 使用说明与 CLI 备选命令（含 `select-strongest` 与按需建槽） |
-
-## 增强亮点（v1.4.0）
-
-- **15 并发槽满载上限**：底层单挂载目录空闲复用池上限提升至 `15`，MCP 服务工作线程池提升至 `16`（15 路并发派发 + 1 路实时 `status`/`ping`）。
-- **`strongest` 动态最强模型自动跟进**：每次派发/追问通过菜单栏 `下一个模型 / Next Model` 零弹窗枚举全部可用模型，结合中英文元素周期表原子序数（1–118）、版本号与旗舰词自动选中最新最强模型，并拦截 `Hydrogen`/`氦`/`Flash`/`Lite`/`Mini`/`Nano` 等小参数档（未来 Google 更新模型自动升级，无需手动改配置）。
+| `plugin.json` | 插件清单（v1.5.0） |
+| `hooks.json` + `scripts/guard_no_poll.py` | 防轮询 `PreToolUse` Hook：拦截针对活跃 GeminiDock 任务/批次的一次性 `schedule` timer，提示改用 `gemini-app-run wait`（不干扰 `CronExpression` 定时任务） |
+| `mcp_config.json` | MCP 配置模板，默认 `GEMINI_APP_DEFAULT_MODEL=strongest`、`GEMINI_APP_RUN_MAX_IDLE_PER_MOUNT=15`、`GEMINI_APP_AUTO_PREPARE_POOL=1`、`GEMINI_APP_SKIP_PRECHECK=1`、`GEMINI_APP_RUN_CONTINUE_CHECK_SEC=15` |
+| `rules/AGENTS.md` | 极速并行分流规则：命中 ≥2 文件/PDF/DOCX/>15 行改动/测试修复循环立即派发、强制并行拆单、零轮询铁律、禁止用原生 `swarm` 替代 GeminiDock |
+| `skills/gemini-app/SKILL.md` | 4 套黄金模板（`batch --stdin` 并行/DAG、MCP `dispatch_batch` + `wait`、大文件审读卸载、槽位运维与 `stats` 看板） |
 
 ## 安装
 
@@ -25,17 +21,14 @@
    git clone https://github.com/Zou-Zhongyuan/geminidock.git
    cd geminidock && bash install.sh --add-path
    ```
-2. 复制本目录到 `~/.gemini/config/plugins/geminidock/`。
-3. 编辑 `mcp_config.json`，把 `${HOME}` 替换为你的家目录绝对路径。
-4. 在 `Gemini.app` 中挂载 `~/Documents`，并在「系统设置 → 隐私与安全性 → 辅助功能」中授权 `Antigravity.app` 与 `gemini-ax-helper`。
-5. 可随时运行 `gemini-app-run select-strongest` 零弹窗验证当前客户端可用模型与自动锁定的最强档。
+2. 在本仓库根目录运行 `sh ./install.sh geminidock`（自动安装到 `~/.gemini/config/plugins/geminidock/` 并替换 `${HOME}` 模板），或在 `mcp_config.json` 中手动替换 `${HOME}` 为家目录绝对路径。
+3. 在 `Gemini.app` 中挂载 `~/Documents`（或你的项目父目录），并在「系统设置 → 隐私与安全性 → 辅助功能」授权 `Antigravity.app` 与 `gemini-ax-helper`。
+4. 可随时运行 `gemini-app-run select-strongest` 刷新最强模型缓存，运行 `gemini-app-run stats --days 7 --with-antigravity` 查看轮询占比与并行派发率。
 
-## 使用经验
+## 实测亮点（v1.5.0）
 
-- `Gemini.app` 窗口需处于可用状态，避免被关闭；更新 `Antigravity.app` 后若辅助功能授权失效，在列表中删除再重新添加即可。
-- 挂载目录文件数过多可能触发备份提醒并拖慢任务，可在 `Gemini.app` 设置中关闭失败备份提醒，或挂载更小的目录。
-- 本规则默认假设项目位于 `~/Documents/` 下，其他位置可通过自动暂存桥或自行修改父目录配置处理。
-- 关闭插件即停用自动分流。
+- **彻底告别轮询空转**：用 `gemini-app-run batch` / `wait` 零 Token 自动唤醒 + `PreToolUse` Hook 硬拦截。
+- **派发锁耗时大幅下降**：配合 `Zou-Zhongyuan/geminidock` v1.5.0 的模型探测缓存、`skipPostWait` 修复与备份提示自适应退避，实测 `dispatch` 持锁中位数 **7.24s → 2.43s（-66%）**，`dismiss-backup` 争锁降约 **83%**。
 
 ## 致谢
 

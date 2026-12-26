@@ -1,11 +1,11 @@
 {
   "name": "geminidock",
   "displayName": "GeminiDock",
-  "version": "1.4.0",
-  "description": "将本机 /Applications/Gemini.app（任务模式）封装为纯后台、零弹窗的 MCP 子代理（最高 15 并发槽 + strongest 动态最新最强模型自动切换），内置 Plan/执行自动分流规则，并支持 ~/Documents 直连与挂载外安全自动暂存。",
+  "version": "1.5.0",
+  "description": "将本机 /Applications/Gemini.app（任务模式）封装为极速、并行、零轮询的 MCP 子代理（v1.5.0）：内置 dispatch_batch/DAG 编排、gemini-app-run wait 零 Token 自动唤醒、模型探测缓存、防轮询 Hook 护栏与效率看板。",
   "suggestedPrompts": [
-    "查看当前 GeminiDock 后台任务与会话池状态",
-    "自动检测并切换 Gemini.app 到当前最新最强模型",
-    "把这个独立文档整理任务通过 GeminiDock 派给本机 Gemini App 在后台执行"
+    "查看当前 GeminiDock 后台任务、会话池与近 7 天效率看板",
+    "并行拆单把这个多模块任务通过 GeminiDock 批处理派给本机 Gemini App",
+    "自动检测并切换 Gemini.app 到当前最新最强模型"
   ]
 }

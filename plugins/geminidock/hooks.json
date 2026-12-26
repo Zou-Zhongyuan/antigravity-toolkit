@@ -1,0 +1,16 @@
+{
+  "geminidock-no-poll-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "schedule",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 ./scripts/guard_no_poll.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

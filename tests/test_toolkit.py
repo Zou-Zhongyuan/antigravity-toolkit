@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -117,7 +118,7 @@ class ToolkitTests(unittest.TestCase):
             path = ROOT / "plugins" / "weixin-clawbot" / name
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)
-        for name in ("plugin.json", "mcp_config.json"):
+        for name in ("plugin.json", "mcp_config.json", "hooks.json"):
             path = ROOT / "plugins" / "geminidock" / name
             data = json.loads(path.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)
@@ -125,6 +126,56 @@ class ToolkitTests(unittest.TestCase):
         gd_env = gd_mcp["mcpServers"]["gemini-app"]["env"]
         self.assertEqual(gd_env["GEMINI_APP_DEFAULT_MODEL"], "strongest")
         self.assertEqual(gd_env["GEMINI_APP_RUN_MAX_IDLE_PER_MOUNT"], "15")
+        self.assertEqual(gd_env["GEMINI_APP_AUTO_PREPARE_POOL"], "1")
+        self.assertEqual(gd_env["GEMINI_APP_SKIP_PRECHECK"], "1")
+        self.assertEqual(gd_env["GEMINI_APP_RUN_CONTINUE_CHECK_SEC"], "15")
+
+    def test_geminidock_no_poll_hook(self):
+        hook = ROOT / "plugins" / "geminidock" / "scripts" / "guard_no_poll.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            (state / "tasks").mkdir()
+            (state / "batches").mkdir()
+            env = os.environ.copy()
+            env["GEMINI_APP_RUN_STATE_DIR"] = str(state)
+
+            def invoke(args):
+                res = subprocess.run(
+                    [sys.executable, str(hook)],
+                    input=json.dumps({"toolCall": {"name": "schedule", "args": args}}),
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    check=True,
+                )
+                return json.loads(res.stdout)
+
+            # No active tasks -> allow
+            self.assertEqual(invoke({"DurationSeconds": 20, "Prompt": "check geminidock status"})["decision"], "allow")
+
+            # Active task -> deny with wait command
+            (state / "tasks" / "T100-1.json").write_text(
+                json.dumps({"task_id": "T100", "pid": os.getpid(), "status": "running"}),
+                encoding="utf-8",
+            )
+            r1 = invoke({"DurationSeconds": 20, "Prompt": "轮询 GeminiDock 任务状态"})
+            self.assertEqual(r1["decision"], "deny")
+            self.assertIn("gemini-app-run wait T100", r1["reason"])
+
+            # Cron job -> allow
+            self.assertEqual(invoke({"CronExpression": "*/5 * * * *", "Prompt": "check geminidock"})["decision"], "allow")
+
+            # Unrelated timer -> allow
+            self.assertEqual(invoke({"DurationSeconds": 60, "Prompt": "remind me to stretch"})["decision"], "allow")
+
+            # Active batch -> deny with wait --batch
+            (state / "batches" / "b1.json").write_text(
+                json.dumps({"batch_id": "b1", "controller_pid": os.getpid(), "status": "running"}),
+                encoding="utf-8",
+            )
+            r2 = invoke({"DurationSeconds": 20, "Prompt": "check result.md"})
+            self.assertEqual(r2["decision"], "deny")
+            self.assertIn("gemini-app-run wait --batch b1", r2["reason"])
 
     def test_no_machine_specific_paths_or_ids(self):
         forbidden = ("/Users/" + "zouzhongyuan", "SWE2409" + "076")

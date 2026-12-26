@@ -8,7 +8,7 @@ BIN_DEST="${HOME}/.local/bin"
 
 usage() {
   cat <<EOF
-Usage: ./install.sh [--all | docx-builder | visual-progress | weixin-clawbot | autoupdate]
+Usage: ./install.sh [--all | docx-builder | visual-progress | weixin-clawbot | geminidock | autoupdate]
 EOF
 }
 
@@ -40,6 +40,20 @@ install_weixin_clawbot() {
   echo "Installed plugin: weixin-clawbot -> ${PLUGINS_DEST}/weixin-clawbot"
 }
 
+install_geminidock() {
+  mkdir -p "${PLUGINS_DEST}/geminidock"
+  rm -rf "${PLUGINS_DEST}/geminidock"
+  cp -R "${ROOT_DIR}/plugins/geminidock" "${PLUGINS_DEST}/geminidock"
+  chmod +x "${PLUGINS_DEST}/geminidock/scripts/guard_no_poll.py"
+  python3 - "${PLUGINS_DEST}/geminidock/mcp_config.json" "${HOME}" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+p.write_text(p.read_text(encoding="utf-8").replace("${HOME}", sys.argv[2]), encoding="utf-8")
+PY
+  echo "Installed plugin: geminidock -> ${PLUGINS_DEST}/geminidock"
+}
+
 install_autoupdate() {
   mkdir -p "${BIN_DEST}"
   cp "${ROOT_DIR}/tools/agy-plugin-autoupdate/agy-plugin-autoupdate.py" "${BIN_DEST}/agy-plugin-autoupdate.py"
@@ -58,6 +72,7 @@ for target in "$@"; do
       install_docx_builder
       install_visual_progress
       install_weixin_clawbot
+      install_geminidock
       install_autoupdate
       ;;
     docx-builder)
@@ -68,6 +83,9 @@ for target in "$@"; do
       ;;
     weixin-clawbot)
       install_weixin_clawbot
+      ;;
+    geminidock)
+      install_geminidock
       ;;
     autoupdate)
       install_autoupdate
