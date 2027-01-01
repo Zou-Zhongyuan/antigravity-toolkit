@@ -1,0 +1,26 @@
+{
+  "command": "<HOME>/Library/Application Support/Antigravity/bin/agy-node",
+  "args": [
+    "<HOME>/.gemini/config/sidecars/weixin-clawbot-inbox/inbox-poller.mjs",
+    "--daemon"
+  ],
+  "env": {
+    "WEIXIN_ALLOWED_USER_ID": "<YOUR_WECHAT_ILINK_USER_ID>",
+    "WEIXIN_CAFFEINATE_SECONDS": "180"
+  },
+  "restart_policy": "always",
+  "display_name": "微信 ClawBot 自动收件箱",
+  "description": "零 Token 常驻长连接守门微信 ClawBot：无新消息时本地安静长轮询（0 Token），支持 Mac 休眠/暗唤醒断网重试，收到本人消息时临时防休眠 3 分钟并立刻启动全新对话处理回复。",
+  "agent_permissions": {
+    "access_grants": [
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_poll)",
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_send)",
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_send_image)",
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_send_file)",
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_contacts)",
+      "mcp(weixin-clawbot_weixin-clawbot/weixin_download)",
+      "command(<HOME>/.gemini/config/plugins/weixin-clawbot/scripts/wechat-files.py)",
+      "read_file(<YOUR_WECHAT_FILES_DIR>)"
+    ]
+  }
+}

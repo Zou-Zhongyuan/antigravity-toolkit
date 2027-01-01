@@ -30,6 +30,7 @@ jobs:
             tools/agy-plugin-autoupdate/agy-plugin-autoupdate.py
           bash -n install.sh
           bash -n plugins/weixin-clawbot/scripts/weixin.sh
+          node --check plugins/weixin-clawbot/inbox-daemon/inbox-poller.mjs
 
       - name: Run toolkit unit tests
         run: python3 -m unittest discover -s tests -v

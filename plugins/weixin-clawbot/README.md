@@ -1,6 +1,6 @@
-# 微信 ClawBot Antigravity 插件（v1.1.0）
+# 微信 ClawBot Antigravity 插件（v1.2.0）
 
-基于腾讯官方 **微信 ClawBot（iLink Bot API）** 与开源 MCP 桥接服务 [`weixin-mcp`](https://www.npmjs.com/package/weixin-mcp) 封装的 Antigravity 插件，用于在零封号风险的官方通道下实现个人微信与 Antigravity 的 1v1 双向通信（支持文本、图片、文件与视频），并集成 **Mac 微信本地文件只读检索** 与 **配套定时自动收件箱**。
+基于腾讯官方 **微信 ClawBot（iLink Bot API）** 与开源 MCP 桥接服务 [`weixin-mcp`](https://www.npmjs.com/package/weixin-mcp) 封装的 Antigravity 插件，用于在零封号风险的官方通道下实现个人微信与 Antigravity 的 1v1 双向通信（支持文本、图片、文件与视频），并集成 **Mac 微信本地文件只读检索** 与 **零 Token 常驻长连接收件箱（`inbox-daemon`）**。
 
 ## 使用前准备
 
@@ -41,9 +41,35 @@
 - `weixin_get_config`：获取配置信息
 - `weixin_download`：下载收到的媒体附件
 
-## 配套定时自动化
+## 配套零 Token 常驻长连接收件箱（`inbox-daemon`，v1.2.0）
 
-- **微信 ClawBot 自动收件箱**（`weixin-clawbot-inbox`）：每 5 分钟（`Asia/Kuala_Lumpur`）自动巡检 `weixin_poll`；无新消息静默结束，收到你本人微信号发来的消息或转发文件后自动处理（含调用 `wechat-files.py` 检索 Mac 微信文件）并回传至你的微信。请在 **Automations** 面板中手动开启。
+`inbox-daemon/` 提供可直接部署为 Antigravity 后台 Sidecar 的**零 Token 常驻守门脚本**（`inbox-poller.mjs --daemon`），相比定时 cron 轮询大幅降低响应延迟并提升 macOS 休眠/暗唤醒场景下的收发成功率：
+
+- **闲置 0 Token**：本地直接长轮询 `ilink/bot/getupdates`（单次超时 `45s`，无缝衔接下一轮），没有新消息时绝不调用大模型。
+- **休眠 / 暗唤醒时钟跳变检测**：每 2 秒比对 `Date.now()`，一旦检测到系统从休眠或 Power Nap 醒来（跳变 > `8s`），立即中止休眠前的僵死连接、重置退避计数，等待 `1.5s` 让 Wi-Fi 恢复后立刻重连。
+- **断网渐进退避重试**：遇暗唤醒网络未就绪或短暂抖动时，按 `2s → 3s → 5s → 8s → 15s` 自动重试（不再直接报错退出）；重复错误自动抑制刷屏并在恢复时记录日志。
+- **按需临时防休眠（不改系统 `pmset`）**：平时绝不阻止 Mac 休眠；仅在收到白名单账号新消息时，在 macOS 临时拉起 `caffeinate -i -s -t 180`（默认 3 分钟，可用 `WEIXIN_CAFFEINATE_SECONDS` 调整），保障回复稳稳发出。
+
+### 启用步骤
+
+```bash
+mkdir -p ~/.gemini/config/sidecars/weixin-clawbot-inbox
+cp inbox-daemon/inbox-poller.mjs ~/.gemini/config/sidecars/weixin-clawbot-inbox/inbox-poller.mjs
+chmod +x ~/.gemini/config/sidecars/weixin-clawbot-inbox/inbox-poller.mjs
+cp inbox-daemon/sidecar.json.example ~/.gemini/config/sidecars/weixin-clawbot-inbox/sidecar.json
+```
+
+编辑 `~/.gemini/config/sidecars/weixin-clawbot-inbox/sidecar.json`，将占位符 `<HOME>`、`<YOUR_WECHAT_ILINK_USER_ID>` 与 `<YOUR_WECHAT_FILES_DIR>` 替换为你的本机信息，然后在 Antigravity **Automations** 面板中手动启用 **微信 ClawBot 自动收件箱**。
+
+> 注意：模板刻意放在 `inbox-daemon/` 而非 `sidecars/`，避免安装插件时自动注册未配置的空模板。
+
+### 自检与单测
+
+```bash
+node ~/.gemini/config/sidecars/weixin-clawbot-inbox/inbox-poller.mjs --test-self
+WEIXIN_ALLOWED_USER_ID="<YOUR_WECHAT_ILINK_USER_ID>" \
+  node ~/.gemini/config/sidecars/weixin-clawbot-inbox/inbox-poller.mjs --check
+```
 
 ## 注意事项
 

@@ -177,8 +177,52 @@ class ToolkitTests(unittest.TestCase):
             self.assertEqual(r2["decision"], "deny")
             self.assertIn("gemini-app-run wait --batch b1", r2["reason"])
 
+    def test_weixin_inbox_poller_self_test_and_template(self):
+        poller = ROOT / "plugins" / "weixin-clawbot" / "inbox-daemon" / "inbox-poller.mjs"
+        example = ROOT / "plugins" / "weixin-clawbot" / "inbox-daemon" / "sidecar.json.example"
+        self.assertTrue(poller.exists())
+        self.assertTrue(example.exists())
+
+        tpl = json.loads(example.read_text(encoding="utf-8"))
+        self.assertIn("command", tpl)
+        self.assertIn("--daemon", tpl.get("args", []))
+        self.assertEqual(tpl.get("restart_policy"), "always")
+        self.assertEqual(
+            tpl.get("env", {}).get("WEIXIN_ALLOWED_USER_ID"),
+            "<YOUR_WECHAT_ILINK_USER_ID>",
+        )
+
+        node_bin = None
+        for candidate in (
+            "node",
+            str(Path.home() / "Library/Application Support/Antigravity/bin/agy-node"),
+        ):
+            check = subprocess.run(["which", candidate], capture_output=True, text=True, check=False)
+            if check.returncode == 0 or Path(candidate).exists():
+                node_bin = candidate
+                break
+        if node_bin is None:
+            self.skipTest("No Node.js runtime available")
+
+        for cmd in (
+            [node_bin, "--check", str(poller)],
+            [node_bin, str(poller), "--test-self"],
+            [node_bin, str(poller), "--test-prompt"],
+        ):
+            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            self.assertEqual(res.returncode, 0, f"{cmd} failed: {res.stderr}")
+            if "--test-self" in cmd:
+                payload = json.loads(res.stdout)
+                self.assertTrue(payload.get("ok"))
+
     def test_no_machine_specific_paths_or_ids(self):
-        forbidden = ("/Users/" + "zouzhongyuan", "SWE2409" + "076")
+        forbidden = (
+            "/Users/" + "zouzhongyuan",
+            "SWE2409" + "076",
+            "o9cq803tD8RRrB3a" + "Bh3n2kndd7jY",
+            "wxid_lgsdk74i421g22" + "_f5d1",
+            "471c0aa95a45" + "-im-bot",
+        )
         for path in ROOT.rglob("*"):
             if not path.is_file() or ".git" in path.parts:
                 continue
